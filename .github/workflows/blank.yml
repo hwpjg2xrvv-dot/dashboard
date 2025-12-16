@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Динамическое распределение постатейных расходов производства</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.95;
+            line-height: 1.4;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .tab-button {
+            padding: 16px 22px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 4px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 25px;
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafbfc;
+        }
+
+        .section h2 {
+            color: #333;
+            font-size: 17px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .section h3 {
+            color: #555;
+            font-size: 13px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .workshop-selector {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .radio-label:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .radio-label:has(input[type="radio"]:checked) {
+            border-color: #667eea;
+            background: #f0f4ff;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            margin: 15px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e0e0e0;
+            background: white;
+        }
+
+        tr:hover {
+            background: #f0f4ff;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .value-cell {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            background: #dee2e6;
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 280px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            display: block;
+        }
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .metric-value.large {
+            font-size: 26px;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .comparison-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .comparison-card h4 {
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .comparison-card.before {
+            border-color: #ff9800;
+        }
+
+        .comparison-card.after {
+            border-color: #4caf50;
+        }
+
+        .comparison-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 12px;
+        }
+
+        .comparison-row:last-child {
+            border-bottom: 2px solid #333;
+            padding-top: 10px;
+            margin-top: 10px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Система динамического распределения постатейных расходов</h1>
+            <p>Расчёт себестоимости на основе плана/факта отработанных минут с тремя методами распределения</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab(event, 'settings')">⚙️ Настройка нормативов</button>
+            <button class="tab-button" onclick="switchTab(event, 'monitor-metal')">📈 Мониторинг - Цех Металла</button>
+            <button class="tab-button" onclick="switchTab(event, 'monitor-print')">📈 Мониторинг - Цех Печати</button>
+            <button class="tab-button" onclick="switchTab(event, 'calculator')">🧮 Калькулятор</button>
+        </div>
+
+        <!-- ===== ВКЛАДКА 1: НАСТРОЙКА НОРМАТИВОВ ===== -->
+        <div id="settings" class="tab-content active">
+            <div class="section">
+                <h2>Выбор цеха и база распределения</h2>
+                <div class="workshop-selector">
+                    <label class="radio-label">
+                        <input type="radio" name="wsSettings" value="metal" checked onchange="renderWorkshopSettings()">
+                        🏭 Цех металлообработки и сборки
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="wsSettings" value="print" onchange="renderWorkshopSettings()">
+                        🖨️ Цех печати и раскроя
+                    </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Плановая база распределения (рефоркаст), мин/месяц</label>
+                    <input type="number" id="baseDistribution" value="430795" step="1000" onchange="recalculateNorms()">
+                    <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <div style="font-size: 12px; color: #555;">
+                            Базовый план: <strong id="basePlanOriginalDisplay">—</strong> мин/месяц
+                        </div>
+                        <button class="btn-secondary" type="button" onclick="resetBaseDistribution()">↩️ Сбросить рефоркаст</button>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 11px; color: #666; line-height: 1.4;">
+                        Рефоркаст влияет на нормативы (₽/мин) и на все расчёты распределения.
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Переменные расходы (зависят от объёма)</h2>
+                <div class="info-box">
+                    Редактируйте суммы в рублях. Нормативы (₽/мин) рассчитаются автоматически.
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Статья расходов</th>
+                                <th class="text-right" style="width: 140px;">Сумма, руб.</th>
+                                <th class="text-right" style="width: 120px;">Норматив, ₽/мин</th>
+                            </tr>
+                        </thead>
+                        <tbody id="variableTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Постоянные расходы (фиксированные на период)</h2>
+                <div class="info-box">
+                    Редактируйте суммы в рублях. Нормативы (₽/мин) рассчитаются автоматически.
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Статья расходов</th>
+                                <th class="text-right" style="width: 140px;">Сумма, руб.</th>
+                                <th class="text-right" style="width: 120px;">Норматив, ₽/мин</th>
+                            </tr>
+                        </thead>
+                        <tbody id="permanentTable"></tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 15px; padding: 12px; background: #f0f4ff; border-radius: 6px; font-size: 12px;">
+                    <strong>Итого постоянные расходы за период:</strong>
+                    <div style="font-size: 20px; font-weight: 700; color: #667eea; margin-top: 5px;" id="totalPermanentDisplay">0 ₽</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ВКЛАДКА 2a: МОНИТОРИНГ МЕТАЛЛ ===== -->
+        <div id="monitor-metal" class="tab-content">
+            <div class="section">
+                <h2>🏭 Мониторинг цеха металлообработки и сборки</h2>
+                <div class="info-box">
+                    ✓ Вводите ТОЛЬКО отработанные минуты<br>
+                    ✓ Система рассчитает все отчисления по нормативам<br>
+                    ✓ Выберите метод распределения постоянных расходов
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Ввод отработанных минут</h2>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label>Плановая отработка за период, мин.</label>
+                            <input type="number" id="metalPlanMinutes" value="430795" step="100" onchange="updateMetalMonitoring()">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label>Фактическая отработка за период, мин.</label>
+                            <input type="number" id="metalFactMinutes" value="430795" step="100" onchange="updateMetalMonitoring()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section" id="metalResults" style="display: none;">
+                <h2>Результаты расчёта</h2>
+
+                <div class="grid-3">
+                    <div class="metric-card">
+                        <div class="metric-label">Выполнение плана</div>
+                        <div class="metric-value" id="metalPercentage">0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Переменные затраты (на факт)</div>
+                        <div class="metric-value" id="metalVariable">0 ₽</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Постоянные затраты</div>
+                        <div class="metric-value" id="metalPermanent">0 ₽</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section" id="metalMethodSection" style="display: none;">
+                <h2>Выбор метода распределения постоянных затрат</h2>
+
+                <div style="margin: 15px 0;">
+                    <label style="margin-bottom: 10px; font-weight: 700;">Выберите метод:</label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="metalMethod" value="standard" onchange="updateMetalMonitoring()"> 
+                        <strong>Стандартный</strong> - норм × факт мин
+                    </label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="metalMethod" value="threshold" checked onchange="updateMetalMonitoring()"> 
+                        <strong>Пороговый</strong> (рекомендуется) - до 100% как стандарт, потом 0
+                    </label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="metalMethod" value="graduated" onchange="updateMetalMonitoring()"> 
+                        <strong>Градуированный</strong> - коэф = 1 - (факт/план), до 0 при 100%
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ВКЛАДКА 2b: МОНИТОРИНГ ПЕЧАТЬ ===== -->
+        <div id="monitor-print" class="tab-content">
+            <div class="section">
+                <h2>🖨️ Мониторинг цеха печати и раскроя</h2>
+                <div class="info-box">
+                    ✓ Вводите ТОЛЬКО отработанные минуты<br>
+                    ✓ Система рассчитает все отчисления по нормативам<br>
+                    ✓ Выберите метод распределения постоянных расходов
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Ввод отработанных минут</h2>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label>Плановая отработка за период, мин.</label>
+                            <input type="number" id="printPlanMinutes" value="212538" step="100" onchange="updatePrintMonitoring()">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label>Фактическая отработка за период, мин.</label>
+                            <input type="number" id="printFactMinutes" value="212538" step="100" onchange="updatePrintMonitoring()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section" id="printResults" style="display: none;">
+                <h2>Результаты расчёта</h2>
+
+                <div class="grid-3">
+                    <div class="metric-card">
+                        <div class="metric-label">Выполнение плана</div>
+                        <div class="metric-value" id="printPercentage">0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Переменные затраты (на факт)</div>
+                        <div class="metric-value" id="printVariable">0 ₽</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Постоянные затраты</div>
+                        <div class="metric-value" id="printPermanent">0 ₽</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section" id="printMethodSection" style="display: none;">
+                <h2>Выбор метода распределения постоянных затрат</h2>
+
+                <div style="margin: 15px 0;">
+                    <label style="margin-bottom: 10px; font-weight: 700;">Выберите метод:</label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="printMethod" value="standard" onchange="updatePrintMonitoring()"> 
+                        <strong>Стандартный</strong> - норм × факт мин
+                    </label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="printMethod" value="threshold" checked onchange="updatePrintMonitoring()"> 
+                        <strong>Пороговый</strong> (рекомендуется) - до 100% как стандарт, потом 0
+                    </label>
+                    <label style="display: block; margin: 8px 0;">
+                        <input type="radio" name="printMethod" value="graduated" onchange="updatePrintMonitoring()"> 
+                        <strong>Градуированный</strong> - коэф = 1 - (факт/план), до 0 при 100%
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ВКЛАДКА 3: КАЛЬКУЛЯТОР СЕБЕСТОИМОСТИ ===== -->
+        <div id="calculator" class="tab-content">
+            <div class="section">
+                <h2>Ввод параметров товара/заказа</h2>
+
+                <div class="grid-2">
+                    <div>
+                        <h3>Материалы</h3>
+                        <div class="form-group">
+                            <label>Материальные затраты, руб.</label>
+                            <input type="number" id="calcMaterial" value="1000" step="0.01">
+                        </div>
+                    </div>
+                    <div></div>
+                </div>
+
+                <h3 style="margin-top: 20px;">Трудозатраты по цехам</h3>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label>Цех металлообработки, мин.</label>
+                            <input type="number" id="calcMetalMin" value="100" step="0.1">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label>Цех печати, мин.</label>
+                            <input type="number" id="calcPrintMin" value="50" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="calculateProductCost()">🧮 Рассчитать себестоимость</button>
+                </div>
+            </div>
+
+            <div class="section" id="calcResults" style="display: none;">
+                <h2>Калькуляция товара</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Статья</th>
+                                <th class="text-right" style="width: 100px;">Норматив</th>
+                                <th class="text-right" style="width: 100px;">Время</th>
+                                <th class="text-right" style="width: 120px;">Сумма, ₽</th>
+                            </tr>
+                        </thead>
+                        <tbody id="calcDetailTable"></tbody>
+                    </table>
+                </div>
+
+                <h3 style="margin-top: 20px;">ИТОГО СЕБЕСТОИМОСТЬ</h3>
+                <div class="grid-4">
+                    <div class="metric-card">
+                        <div class="metric-label">Материалы</div>
+                        <div class="metric-value" id="calcMaterialSum">0 ₽</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Переменные</div>
+                        <div class="metric-value" id="calcVariableSum">0 ₽</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Постоянные</div>
+                        <div class="metric-value" id="calcPermanentSum">0 ₽</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">ПОЛНАЯ СУММА</div>
+                        <div class="metric-value large" style="color: #667eea;" id="calcTotalSum">0 ₽</div>
+                    </div>
+                </div>
+
+                <div class="comparison-grid" id="comparisonPanel" style="display: none;">
+                    <div class="comparison-card before">
+                        <h4>❌ КАК БЫЛО (Стандартный метод)</h4>
+                        <div class="comparison-row">
+                            <span>Материалы:</span>
+                            <span id="compBefore1">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>Переменные:</span>
+                            <span id="compBefore2">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>Постоянные:</span>
+                            <span id="compBefore3">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>ИТОГО:</span>
+                            <span id="compBeforeTotal">0 ₽</span>
+                        </div>
+                    </div>
+
+                    <div class="comparison-card after">
+                        <h4>✅ КАК СТАЛО (Выбранный метод)</h4>
+                        <div class="comparison-row">
+                            <span>Материалы:</span>
+                            <span id="compAfter1">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>Переменные:</span>
+                            <span id="compAfter2">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>Постоянные:</span>
+                            <span id="compAfter3">0 ₽</span>
+                        </div>
+                        <div class="comparison-row">
+                            <span>ИТОГО:</span>
+                            <span id="compAfterTotal">0 ₽</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="section" id="calcCharts" style="display: none;">
+                <h2>📈 Визуализация расчётов</h2>
+                <div class="info-box">
+                    ✓ Линейный график показывает динамику <strong>общих начислений</strong> (материалы + переменные + постоянные) по времени<br>
+                    ✓ Круговая диаграмма показывает <strong>состав себестоимости</strong> для текущего расчёта<br>
+                    ✓ История графика хранится в рамках текущей сессии (пока открыта страница)
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <h3>График общих начислений (итого) по времени</h3>
+                        <canvas id="totalAccrualChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div>
+                        <h3>Диаграмма состава себестоимости (текущий расчёт)</h3>
+                        <canvas id="costStructureChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+
+                <div style="margin-top: 10px; font-size: 11px; color: #666; line-height: 1.4;">
+                    Примечание: ось времени отражает момент выполнения калькуляции, а не производственный период.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ============ ДАННЫЕ ПО ЦЕХАМ ============
+        const workshopData = {
+            metal: {
+                name: 'Цех металлообработки и сборки',
+                basePlan: 430795,
+                variable: {
+                    'Текущее обслуживание оборудования': 289058.97,
+                    'Затраты на премиальную часть ЗП производства': 969168.67,
+                    'Коммунальные расходы': 349815.10,
+                    'Расходные материалы': 124211.65,
+                    'Инвентарь и оборудование': 22963.58
+                },
+                permanent: {
+                    'Амортизация': 516338.12,
+                    'Аренда': 2184370.63,
+                    'Заработная плата производства': 1474970.52,
+                    'Спецодежда и СИЗ': 63175.37,
+                    'Взносы': 1207346.23
+                }
+            },
+            print: {
+                name: 'Цех печати и раскроя',
+                basePlan: 212538,
+                variable: {
+                    'Текущее обслуживание оборудования': 625177.61,
+                    'Затраты на премиальную часть ЗП': 519243.66,
+                    'Коммунальные расходы': 136215.65,
+                    'Расходные материалы': 259337.84,
+                    'Инвентарь и оборудование': 9470.83
+                },
+                permanent: {
+                    'Амортизация': 626002.88,
+                    'Аренда': 769069.37,
+                    'Заработная плата производства': 645040.34,
+                    'Спецодежда и СИЗ': 32492.35,
+                    'Взносы': 569972.17
+                }
+            }
+        };
+
+
+        // ============ ИНИЦИАЛИЗАЦИЯ ДАННЫХ ============
+        // Сохраняем базовый план (для рефоркаста и возможности сброса)
+        Object.keys(workshopData).forEach(ws => {
+            workshopData[ws].basePlanOriginal = workshopData[ws].basePlan;
+        });
+
+        // История калькуляций (для графика начислений)
+        const calcHistory = [];
+
+        let currentWorkshop = 'metal';
+        let metalSelectedMethod = 'threshold';
+        let printSelectedMethod = 'threshold';
+
+        // ============ ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ============
+        function switchTab(event, tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ============ ВКЛАДКА 1: НАСТРОЙКА НОРМАТИВОВ ============
+        function renderWorkshopSettings() {
+            currentWorkshop = document.querySelector('input[name="wsSettings"]:checked').value;
+            const data = workshopData[currentWorkshop];
+
+            // Подставляем актуальную плановую базу (рефоркаст)
+            document.getElementById('baseDistribution').value = data.basePlan;
+
+            // Отображаем базовый план (для справки)
+            updateBasePlanOriginalDisplay();
+
+            renderNormsTables();
+        }
+
+        function updateBasePlanOriginalDisplay() {
+            const data = workshopData[currentWorkshop];
+            const el = document.getElementById('basePlanOriginalDisplay');
+            if (!el) return;
+
+            const baseOriginal = (typeof data.basePlanOriginal === 'number') ? data.basePlanOriginal : data.basePlan;
+            el.textContent = Number(baseOriginal).toLocaleString('ru-RU');
+        }
+
+        function renderNormsTables() {
+            const data = workshopData[currentWorkshop];
+            const base = parseFloat(document.getElementById('baseDistribution').value) || data.basePlan;
+
+            let varHtml = '';
+            for (const [name, sum] of Object.entries(data.variable)) {
+                const norm = (sum / base).toFixed(6);
+                varHtml += `<tr>
+                    <td>${name}</td>
+                    <td class="text-right"><input type="number" value="${sum.toFixed(2)}" step="0.01" style="width: 100px; padding: 5px;" onchange="recalculateNorms()"></td>
+                    <td class="text-right">${norm}</td>
+                </tr>`;
+            }
+            document.getElementById('variableTable').innerHTML = varHtml;
+
+            let permHtml = '';
+            for (const [name, sum] of Object.entries(data.permanent)) {
+                const norm = (sum / base).toFixed(6);
+                permHtml += `<tr>
+                    <td>${name}</td>
+                    <td class="text-right"><input type="number" value="${sum.toFixed(2)}" step="0.01" style="width: 100px; padding: 5px;" onchange="recalculateNorms()"></td>
+                    <td class="text-right">${norm}</td>
+                </tr>`;
+            }
+            document.getElementById('permanentTable').innerHTML = permHtml;
+            updateTotalPermanent();
+        }
+
+        function recalculateNorms() {
+            const data = workshopData[currentWorkshop];
+
+            // ===== РЕФОРКАСТ: обновление плановой базы распределения =====
+            const baseInput = document.getElementById('baseDistribution');
+            const oldBase = data.basePlan;
+
+            let base = parseFloat(baseInput.value);
+            if (!isFinite(base) || base <= 0) {
+                base = (typeof oldBase === 'number' && oldBase > 0)
+                    ? oldBase
+                    : ((typeof data.basePlanOriginal === 'number' && data.basePlanOriginal > 0) ? data.basePlanOriginal : 1);
+            }
+
+            // Фиксируем в поле (на случай некорректного ввода)
+            baseInput.value = base;
+
+            // Сохраняем рефоркаст в данных (это влияет на нормативы и все расчёты)
+            data.basePlan = base;
+
+            // Синхронизируем плановые минуты в мониторинге, если пользователь их не менял вручную
+            syncMonitoringPlanMinutesIfMatch(currentWorkshop, oldBase, base);
+
+            // ===== Пересчёт нормативов и сохранение сумм =====
+            const varInputs = document.querySelectorAll('#variableTable input');
+            const varKeys = Object.keys(data.variable);
+
+            varInputs.forEach((input, idx) => {
+                const sum = parseFloat(input.value) || 0;
+                const norm = (sum / base).toFixed(6);
+                input.parentElement.nextElementSibling.textContent = norm;
+                if (varKeys[idx]) data.variable[varKeys[idx]] = sum;
+            });
+
+            const permInputs = document.querySelectorAll('#permanentTable input');
+            const permKeys = Object.keys(data.permanent);
+
+            permInputs.forEach((input, idx) => {
+                const sum = parseFloat(input.value) || 0;
+                const norm = (sum / base).toFixed(6);
+                input.parentElement.nextElementSibling.textContent = norm;
+                if (permKeys[idx]) data.permanent[permKeys[idx]] = sum;
+            });
+
+            updateTotalPermanent();
+
+            // Если мониторинг уже открыт и результаты видимы — обновим цифры с учётом нового рефоркаста
+            refreshMonitoringIfVisible('metal');
+            refreshMonitoringIfVisible('print');
+        }
+
+        function resetBaseDistribution() {
+            const data = workshopData[currentWorkshop];
+            if (typeof data.basePlanOriginal !== 'number') return;
+
+            document.getElementById('baseDistribution').value = data.basePlanOriginal;
+            recalculateNorms();
+            renderNormsTables();
+        }
+
+        function syncMonitoringPlanMinutesIfMatch(workshop, oldBase, newBase) {
+            if (!oldBase || oldBase === newBase) return;
+
+            const mapping = {
+                metal: 'metalPlanMinutes',
+                print: 'printPlanMinutes'
+            };
+
+            const planId = mapping[workshop];
+            if (!planId) return;
+
+            const planEl = document.getElementById(planId);
+            if (!planEl) return;
+
+            const currentVal = parseFloat(planEl.value);
+            if (isFinite(currentVal) && currentVal === oldBase) {
+                planEl.value = newBase;
+            }
+        }
+
+        function refreshMonitoringIfVisible(workshop) {
+            try {
+                if (workshop === 'metal') {
+                    const res = document.getElementById('metalResults');
+                    if (res && res.style.display !== 'none') updateMetalMonitoring();
+                } else if (workshop === 'print') {
+                    const res = document.getElementById('printResults');
+                    if (res && res.style.display !== 'none') updatePrintMonitoring();
+                }
+            } catch (e) {
+                // Безопасно игнорируем ошибки, чтобы не ломать страницу
+            }
+        }
+
+        function updateTotalPermanent() {
+            const data = workshopData[currentWorkshop];
+            let totalPerm = 0;
+            for (const sum of Object.values(data.permanent)) {
+                totalPerm += sum;
+            }
+            document.getElementById('totalPermanentDisplay').textContent = totalPerm.toFixed(2) + ' ₽';
+        }
+
+        // ============ ВКЛАДКА 2: МОНИТОРИНГ ============
+        function updateMetalMonitoring() {
+            updateMonitoring('metal', 'metalPlanMinutes', 'metalFactMinutes', 'metalPercentage', 'metalVariable', 'metalPermanent', 'metalResults', 'metalMethodSection', 'metalMethod');
+        }
+
+        function updatePrintMonitoring() {
+            updateMonitoring('print', 'printPlanMinutes', 'printFactMinutes', 'printPercentage', 'printVariable', 'printPermanent', 'printResults', 'printMethodSection', 'printMethod');
+        }
+
+        function updateMonitoring(workshop, planId, factId, percId, varId, permId, resultsId, methodId, methodName) {
+            const planMin = parseFloat(document.getElementById(planId).value) || 1;
+            const factMin = parseFloat(document.getElementById(factId).value) || 1;
+            const data = workshopData[workshop];
+
+            const perc = (factMin / planMin * 100).toFixed(1);
+            document.getElementById(percId).textContent = perc + '%';
+
+            let variableCosts = 0;
+            for (const sum of Object.values(data.variable)) {
+                const norm = sum / data.basePlan;
+                variableCosts += norm * factMin;
+            }
+            document.getElementById(varId).textContent = variableCosts.toFixed(2) + ' ₽';
+
+            const selectedMethod = document.querySelector('input[name="' + methodName + '"]:checked').value;
+            if (workshop === 'metal') metalSelectedMethod = selectedMethod;
+            else printSelectedMethod = selectedMethod;
+
+            let permanentCosts = 0;
+            let totalPerm = 0;
+            for (const sum of Object.values(data.permanent)) {
+                totalPerm += sum;
+            }
+            const baseNorm = totalPerm / data.basePlan;
+
+            if (selectedMethod === 'standard') {
+                permanentCosts = baseNorm * factMin;
+            } else if (selectedMethod === 'threshold') {
+                if (factMin <= planMin) {
+                    permanentCosts = baseNorm * factMin;
+                } else {
+                    permanentCosts = 0;
+                }
+            } else if (selectedMethod === 'graduated') {
+                if (factMin <= planMin) {
+                    const coef = 1 - (factMin / planMin);
+                    permanentCosts = baseNorm * planMin * coef;
+                } else {
+                    permanentCosts = 0;
+                }
+            }
+
+            document.getElementById(permId).textContent = permanentCosts.toFixed(2) + ' ₽';
+            document.getElementById(resultsId).style.display = 'block';
+            document.getElementById(methodId).style.display = 'block';
+        }
+
+        // ============ ВКЛАДКА 3: КАЛЬКУЛЯТОР СЕБЕСТОИМОСТИ ============
+        function calculateProductCost() {
+            const material = parseFloat(document.getElementById('calcMaterial').value) || 0;
+            const metalMin = parseFloat(document.getElementById('calcMetalMin').value) || 0;
+            const printMin = parseFloat(document.getElementById('calcPrintMin').value) || 0;
+
+            if (material === 0 && metalMin === 0 && printMin === 0) {
+                alert('⚠️ Пожалуйста, введите хотя бы одно значение');
+                return;
+            }
+
+            const metalData = workshopData.metal;
+            const printData = workshopData.print;
+            const metalPlanMin = parseFloat(document.getElementById('metalPlanMinutes').value) || metalData.basePlan;
+            const printPlanMin = parseFloat(document.getElementById('printPlanMinutes').value) || printData.basePlan;
+            const metalFactMin = parseFloat(document.getElementById('metalFactMinutes').value) || metalPlanMin;
+            const printFactMin = parseFloat(document.getElementById('printFactMinutes').value) || printPlanMin;
+
+            let detailTable = '';
+            let variableSum = 0;
+            let permanentSum = 0;
+
+            detailTable += `<tr style="background: #f0f4ff; font-weight: 700;">
+                <td>МАТЕРИАЛЬНЫЕ ЗАТРАТЫ</td><td></td><td></td><td></td>
+            </tr><tr>
+                <td>Материалы и сырьё</td><td></td><td>1</td>
+                <td class="text-right value-cell">${material.toFixed(2)} ₽</td>
+            </tr>`;
+
+            detailTable += `<tr style="background: #f0f4ff; font-weight: 700;">
+                <td>ПЕРЕМЕННЫЕ ЗАТРАТЫ</td><td></td><td></td><td></td>
+            </tr>`;
+
+            if (metalMin > 0) {
+                for (const [name, sum] of Object.entries(metalData.variable)) {
+                    const norm = sum / metalData.basePlan;
+                    const amount = norm * metalMin;
+                    detailTable += `<tr>
+                        <td style="padding-left: 20px;">├─ ${name}</td>
+                        <td class="text-right">${norm.toFixed(6)}</td>
+                        <td class="text-right">${metalMin.toFixed(1)}</td>
+                        <td class="text-right value-cell">${amount.toFixed(2)} ₽</td>
+                    </tr>`;
+                    variableSum += amount;
+                }
+            }
+
+            if (printMin > 0) {
+                for (const [name, sum] of Object.entries(printData.variable)) {
+                    const norm = sum / printData.basePlan;
+                    const amount = norm * printMin;
+                    detailTable += `<tr>
+                        <td style="padding-left: 20px;">├─ ${name}</td>
+                        <td class="text-right">${norm.toFixed(6)}</td>
+                        <td class="text-right">${printMin.toFixed(1)}</td>
+                        <td class="text-right value-cell">${amount.toFixed(2)} ₽</td>
+                    </tr>`;
+                    variableSum += amount;
+                }
+            }
+
+            detailTable += `<tr style="background: #f0f4ff; font-weight: 700;">
+                <td>ПОСТОЯННЫЕ ЗАТРАТЫ (по выбранному методу)</td><td></td><td></td><td></td>
+            </tr>`;
+
+            if (metalMin > 0) {
+                const metalMethod = metalSelectedMethod;
+                for (const [name, sum] of Object.entries(metalData.permanent)) {
+                    const norm = sum / metalData.basePlan;
+                    let amount = 0;
+
+                    if (metalMethod === 'standard') {
+                        amount = norm * metalMin;
+                    } else if (metalMethod === 'threshold') {
+                        if (metalFactMin <= metalPlanMin) {
+                            amount = norm * metalMin;
+                        } else {
+                            amount = 0;
+                        }
+                    } else if (metalMethod === 'graduated') {
+                        if (metalFactMin <= metalPlanMin) {
+                            const coef = 1 - (metalFactMin / metalPlanMin);
+                            amount = norm * metalMin * coef;
+                        } else {
+                            amount = 0;
+                        }
+                    }
+
+                    detailTable += `<tr>
+                        <td style="padding-left: 20px;">├─ ${name}</td>
+                        <td class="text-right">${norm.toFixed(6)}</td>
+                        <td class="text-right">${metalMin.toFixed(1)}</td>
+                        <td class="text-right value-cell">${amount.toFixed(2)} ₽</td>
+                    </tr>`;
+                    permanentSum += amount;
+                }
+            }
+
+            if (printMin > 0) {
+                const printMethod = printSelectedMethod;
+                for (const [name, sum] of Object.entries(printData.permanent)) {
+                    const norm = sum / printData.basePlan;
+                    let amount = 0;
+
+                    if (printMethod === 'standard') {
+                        amount = norm * printMin;
+                    } else if (printMethod === 'threshold') {
+                        if (printFactMin <= printPlanMin) {
+                            amount = norm * printMin;
+                        } else {
+                            amount = 0;
+                        }
+                    } else if (printMethod === 'graduated') {
+                        if (printFactMin <= printPlanMin) {
+                            const coef = 1 - (printFactMin / printPlanMin);
+                            amount = norm * printMin * coef;
+                        } else {
+                            amount = 0;
+                        }
+                    }
+
+                    detailTable += `<tr>
+                        <td style="padding-left: 20px;">├─ ${name}</td>
+                        <td class="text-right">${norm.toFixed(6)}</td>
+                        <td class="text-right">${printMin.toFixed(1)}</td>
+                        <td class="text-right value-cell">${amount.toFixed(2)} ₽</td>
+                    </tr>`;
+                    permanentSum += amount;
+                }
+            }
+
+            const totalSum = material + variableSum + permanentSum;
+
+            document.getElementById('calcDetailTable').innerHTML = detailTable;
+            document.getElementById('calcMaterialSum').textContent = material.toFixed(2) + ' ₽';
+            document.getElementById('calcVariableSum').textContent = variableSum.toFixed(2) + ' ₽';
+            document.getElementById('calcPermanentSum').textContent = permanentSum.toFixed(2) + ' ₽';
+            document.getElementById('calcTotalSum').textContent = totalSum.toFixed(2) + ' ₽';
+
+            // СРАВНЕНИЕ: Стандартный vs Выбранный
+            let stdVariableSum = variableSum;
+            let stdPermanentSum = 0;
+
+            if (metalMin > 0) {
+                for (const [name, sum] of Object.entries(metalData.permanent)) {
+                    const norm = sum / metalData.basePlan;
+                    stdPermanentSum += norm * metalMin;
+                }
+            }
+            if (printMin > 0) {
+                for (const [name, sum] of Object.entries(printData.permanent)) {
+                    const norm = sum / printData.basePlan;
+                    stdPermanentSum += norm * printMin;
+                }
+            }
+
+            const stdTotal = material + stdVariableSum + stdPermanentSum;
+
+            document.getElementById('compBefore1').textContent = material.toFixed(2) + ' ₽';
+            document.getElementById('compBefore2').textContent = stdVariableSum.toFixed(2) + ' ₽';
+            document.getElementById('compBefore3').textContent = stdPermanentSum.toFixed(2) + ' ₽';
+            document.getElementById('compBeforeTotal').textContent = stdTotal.toFixed(2) + ' ₽';
+
+            document.getElementById('compAfter1').textContent = material.toFixed(2) + ' ₽';
+            document.getElementById('compAfter2').textContent = variableSum.toFixed(2) + ' ₽';
+            document.getElementById('compAfter3').textContent = permanentSum.toFixed(2) + ' ₽';
+            document.getElementById('compAfterTotal').textContent = totalSum.toFixed(2) + ' ₽';
+
+            document.getElementById('comparisonPanel').style.display = 'grid';
+            document.getElementById('calcResults').style.display = 'block';
+
+            // ===== Графики по калькулятору =====
+            document.getElementById('calcCharts').style.display = 'block';
+            addCalcToHistory(material, variableSum, permanentSum, totalSum);
+        }
+
+
+        // ============ ГРАФИКИ (КАЛЬКУЛЯТОР) ============
+        function addCalcToHistory(material, variableSum, permanentSum, totalSum) {
+            const ts = new Date();
+            calcHistory.push({
+                t: ts,
+                material: material,
+                variable: variableSum,
+                permanent: permanentSum,
+                total: totalSum
+            });
+
+            drawCalcCharts();
+        }
+
+        function drawCalcCharts() {
+            drawTotalAccrualChart();
+            drawCostStructureChart();
+        }
+
+        function getCanvas2d(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+
+            const displayW = Math.max(1, rect.width);
+            const displayH = Math.max(1, rect.height);
+
+            const internalW = Math.round(displayW * dpr);
+            const internalH = Math.round(displayH * dpr);
+
+            if (canvas.width !== internalW || canvas.height !== internalH) {
+                canvas.width = internalW;
+                canvas.height = internalH;
+            }
+
+            const ctx = canvas.getContext('2d');
+            // Система координат в CSS-пикселях
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            return { ctx, w: displayW, h: displayH };
+        }
+
+        function drawCenteredText(ctx, w, h, text) {
+            ctx.save();
+            ctx.fillStyle = '#666';
+            ctx.font = '13px Segoe UI, Tahoma, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, w / 2, h / 2);
+            ctx.restore();
+        }
+
+        function formatMoney(value) {
+            const v = Number(value) || 0;
+            return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+        }
+
+        function formatAxisMoney(value) {
+            const v = Number(value) || 0;
+            const abs = Math.abs(v);
+
+            if (abs >= 1_000_000) {
+                return (v / 1_000_000).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' млн ₽';
+            }
+            if (abs >= 1_000) {
+                return (v / 1_000).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' тыс ₽';
+            }
+            return Math.round(v).toLocaleString('ru-RU') + ' ₽';
+        }
+
+        function formatCalcTime(date) {
+            try {
+                // Время выполнения калькуляции
+                return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function drawTotalAccrualChart() {
+            const canvas = document.getElementById('totalAccrualChart');
+            if (!canvas) return;
+
+            const { ctx, w, h } = getCanvas2d(canvas);
+
+            // Фон
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!calcHistory.length) {
+                drawCenteredText(ctx, w, h, 'Нет данных: выполните расчёт');
+                return;
+            }
+
+            const padding = { left: 64, right: 18, top: 18, bottom: 52 };
+            const plotW = Math.max(1, w - padding.left - padding.right);
+            const plotH = Math.max(1, h - padding.top - padding.bottom);
+
+            const totals = calcHistory.map(x => Number(x.total) || 0);
+            const yMaxRaw = Math.max(...totals);
+            const yMax = yMaxRaw > 0 ? yMaxRaw * 1.12 : 1;
+            const yMin = 0;
+
+            // Сетка + подписи Y
+            const steps = 5;
+            ctx.strokeStyle = '#e6e6e6';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#666';
+            ctx.font = '11px Segoe UI, Tahoma, sans-serif';
+
+            for (let i = 0; i <= steps; i++) {
+                const frac = i / steps;
+                const y = padding.top + plotH * frac;
+
+                // линия сетки
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(padding.left + plotW, y);
+                ctx.stroke();
+
+                // подпись слева
+                const val = yMax - (yMax - yMin) * frac;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(formatAxisMoney(val), padding.left - 8, y);
+            }
+
+            // Оси
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, padding.top + plotH);
+            ctx.lineTo(padding.left + plotW, padding.top + plotH);
+            ctx.stroke();
+
+            // Точки
+            const n = calcHistory.length;
+            const points = totals.map((v, i) => {
+                const x = (n === 1)
+                    ? padding.left + plotW / 2
+                    : padding.left + plotW * (i / (n - 1));
+
+                const y = padding.top + plotH * (1 - (v - yMin) / (yMax - yMin));
+                return { x, y, v, label: formatCalcTime(calcHistory[i].t) };
+            });
+
+            // Линия
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            points.forEach((p, idx) => {
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.stroke();
+
+            // Маркеры
+            ctx.fillStyle = '#667eea';
+            points.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Подписи X (время)
+            ctx.fillStyle = '#666';
+            ctx.font = '11px Segoe UI, Tahoma, sans-serif';
+
+            const maxLabels = 8;
+            const step = Math.ceil(n / maxLabels);
+
+            points.forEach((p, i) => {
+                const show = (i % step === 0) || (i === n - 1);
+                if (!show) return;
+
+                ctx.save();
+                ctx.translate(p.x, padding.top + plotH + 18);
+                ctx.rotate(-Math.PI / 4);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.label, 0, 0);
+                ctx.restore();
+            });
+
+            // Заголовок значения последней точки
+            const last = points[points.length - 1];
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px Segoe UI, Tahoma, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('Последний расчёт: ' + formatMoney(last.v), padding.left, 6);
+        }
+
+        function drawCostStructureChart() {
+            const canvas = document.getElementById('costStructureChart');
+            if (!canvas) return;
+
+            const { ctx, w, h } = getCanvas2d(canvas);
+
+            // Фон
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!calcHistory.length) {
+                drawCenteredText(ctx, w, h, 'Нет данных: выполните расчёт');
+                return;
+            }
+
+            const entry = calcHistory[calcHistory.length - 1];
+
+            const segments = [
+                { label: 'Материалы', value: Number(entry.material) || 0, color: '#4caf50' },
+                { label: 'Переменные', value: Number(entry.variable) || 0, color: '#ff9800' },
+                { label: 'Постоянные', value: Number(entry.permanent) || 0, color: '#667eea' }
+            ];
+
+            const total = segments.reduce((s, x) => s + x.value, 0);
+
+            if (total <= 0) {
+                drawCenteredText(ctx, w, h, 'Себестоимость = 0');
+                return;
+            }
+
+            const legendOnRight = w >= 520;
+
+            // Область пирога
+            let pieCx, pieCy, pieR;
+            let legendX, legendY;
+
+            if (legendOnRight) {
+                const pieAreaW = w * 0.62;
+                pieCx = pieAreaW / 2;
+                pieCy = h / 2;
+                pieR = Math.min(pieAreaW, h) * 0.33;
+
+                legendX = pieAreaW + 18;
+                legendY = 46;
+            } else {
+                pieCx = w / 2;
+                pieCy = h * 0.42;
+                pieR = Math.min(w, h) * 0.28;
+
+                legendX = 18;
+                legendY = h * 0.72;
+            }
+
+            // Рисуем пирог
+            let start = -Math.PI / 2;
+            segments.forEach(seg => {
+                const ang = (seg.value / total) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(pieCx, pieCy);
+                ctx.arc(pieCx, pieCy, pieR, start, start + ang);
+                ctx.closePath();
+                ctx.fillStyle = seg.color;
+                ctx.fill();
+                start += ang;
+            });
+
+            // Текст в центре
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 13px Segoe UI, Tahoma, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Итого', pieCx, pieCy - 10);
+
+            ctx.font = 'bold 12px Segoe UI, Tahoma, sans-serif';
+            ctx.fillText(formatAxisMoney(total), pieCx, pieCy + 10);
+
+            // Легенда
+            ctx.font = '12px Segoe UI, Tahoma, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+
+            segments.forEach((seg, i) => {
+                const y = legendY + i * 24;
+
+                ctx.fillStyle = seg.color;
+                ctx.fillRect(legendX, y - 7, 14, 14);
+
+                ctx.fillStyle = '#333';
+                const pct = (seg.value / total * 100).toFixed(1).replace('.', ',') + '%';
+                ctx.fillText(`${seg.label}: ${formatMoney(seg.value)} (${pct})`, legendX + 22, y);
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (calcHistory.length) drawCalcCharts();
+        });
+
+
+        window.addEventListener('load', () => {
+            renderWorkshopSettings();
+        });
+    </script>
+</body>
+</html>
